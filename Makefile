@@ -1,26 +1,38 @@
 CXX = g++
-CXXFLAGS = -Wall -Wextra -std=c++20 -I.
+BUILD_DIR = build
+TARGET = game
 LDFLAGS = -lSDL3
 
-# Список всех .cpp файлов (добавляйте новые сюда через пробел)
-SRCS = main.cpp tools/pngloader.cpp input.cpp
+# 1. Ищем все папки внутри minecraft2d (исключая скрытые вроде .git, а также build и assets)
+ALL_DIRS = $(shell find . -not -path '*/.*' -not -path './$(BUILD_DIR)*' -not -path './assets*' -type d)
+INC_FLAGS = $(addprefix -I,$(ALL_DIRS))
 
-# Автоматически превращаем .cpp в .o (объектные файлы)
-OBJS = $(SRCS:.cpp=.o)
-TARGET = minecraft2d
+CXXFLAGS = -Wall -Wextra -std=c++20 $(INC_FLAGS)
+
+# 2. Ищем все .cpp файлы по всему проекту (кроме build и скрытых папок)
+SRCS = $(shell find . -not -path '*/.*' -not -path './$(BUILD_DIR)*' -name '*.cpp')
+
+# 3. Превращаем пути вроде ./tools/math.cpp в build/tools/math.o
+OBJS = $(patsubst ./%.cpp, $(BUILD_DIR)/%.o, $(SRCS))
 
 all: $(TARGET)
 
-# Линковка всех объектных файлов в финальную программу
 $(TARGET): $(OBJS)
 	$(CXX) $(OBJS) -o $(TARGET) $(LDFLAGS)
 
-# Правило компиляции каждого .cpp в .o
-%.o: %.cpp
+# Компиляция каждого .cpp в зеркальную папку внутри build/
+$(BUILD_DIR)/%.o: %.cpp
+	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Очистка временных файлов (вызывается командой make clean)
+# Генерация файла флагов для clangd
+lsp:
+	@printf "%s\n" -std=c++20 $(INC_FLAGS) > compile_flags.txt
+
+run: $(TARGET)
+	./$(TARGET)
+
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -rf $(BUILD_DIR) $(TARGET)
 
-
+.PHONY: all lsp run clean

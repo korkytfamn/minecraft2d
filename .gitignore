@@ -1,0 +1,5 @@
+build/
+game
+*.o
+*.d
+compile_flags.txt
