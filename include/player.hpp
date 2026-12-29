@@ -4,6 +4,7 @@
 #include "input.hpp"
 #include "itemtable.hpp"
 #include "tiletanle.hpp"
+#include "tools/pngloader.hpp"
 #include "world.hpp"
 #include <iostream>
 
@@ -19,12 +20,16 @@ struct Player {
   int speed = 100;
   // Накопленный прогресс ломания текущего тайла (сравнивается с hardness)
   int progress = 0;
+  SDL_Texture *texture = nullptr;
 };
 // Глобальный объект игрока
 inline Player player;
-
-// Обновление логики игрока каждый кадр (перегрузка Update по float dt, отдельно от Update(SDL_Event&))
-inline void Update(float dt) {
+void SetPlayer(SDL_Renderer *r) {
+  player.texture = LoadPNGToTexture("assets/textures/player.png", r);
+}
+// Обновление логики игрока каждый кадр (перегрузка Update по float dt, отдельно
+// от Update(SDL_Event&))
+inline void UpdatePlayer(float dt) {
   // Двигаем игрока с учётом направления из input, скорости и времени кадра dt
   player.x += input.moveX * player.speed * dt;
   player.y += input.moveY * player.speed * dt;
@@ -32,7 +37,8 @@ inline void Update(float dt) {
   // Если мир ещё не создан (локаций нет), дальше работать с картой нельзя
   if (locations.empty())
     return;
-  // Берём ссылку (&) на реальную карту текущей локации, чтобы изменения тайлов сохранялись
+  // Берём ссылку (&) на реальную карту текущей локации, чтобы изменения тайлов
+  // сохранялись
   Map &world = getMap();
 
   // Если был зафиксирован клик атаки и координаты неотрицательные
@@ -44,16 +50,19 @@ inline void Update(float dt) {
     if (tx >= 0 && tx < world.sizeX && ty >= 0 && ty < world.sizeY) {
       // Узнаём ID тайла под курсором
       int tile = world.getTileType(tx, ty);
-      // Проверяем, что из этого тайла вообще что-то выпадает (то есть его можно ломать)
+      // Проверяем, что из этого тайла вообще что-то выпадает (то есть его можно
+      // ломать)
       if (tiles[tile].dropitem != I_NULL) {
         // Увеличиваем прогресс разрушения на 1 удар за клик
         player.progress += 1;
         // Если накоплено достаточно ударов (достигнута прочность тайла)
         if (player.progress >= tiles[tile].hardness) {
-          // Если у тайла задана функция взаимодействия (oninteract) — вызываем её
+          // Если у тайла задана функция взаимодействия (oninteract) — вызываем
+          // её
           if (tiles[tile].oninteract != nullptr) {
             player.progress = 0;
-            // Например, для T_LOG вызовется breaklog(), который заменит тайл на T_NULL
+            // Например, для T_LOG вызовется breaklog(), который заменит тайл на
+            // T_NULL
             tiles[tile].oninteract(tx, ty, world);
             // tiles[tile].type = I_NULL;
             // add item to player's inventory soon
@@ -62,9 +71,14 @@ inline void Update(float dt) {
         }
       }
     }
-    // Сбрасываем состояние атаки, чтобы один клик не засчитывался каждый кадр подряд
+    // Сбрасываем состояние атаки, чтобы один клик не засчитывался каждый кадр
+    // подряд
     input.attacked = false;
     input.attackX = -1.0f;
     input.attackY = -1.0f;
   }
 };
+void Draw(SDL_Renderer *r) {
+  SDL_FRect dst = {player.x, player.y, 32, 32};
+  SDL_RenderTexture(r, player.texture, nullptr, &dst);
+}

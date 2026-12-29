@@ -18,7 +18,8 @@ int main(int argc, char *argv[]) {
   SDL_Window *window = nullptr;
   SDL_Renderer *renderer = nullptr;
 
-  // Создаём окно 800x600 и рендерер; флаг SDL_WINDOW_RESIZABLE позволяет растягивать окно мышкой
+  // Создаём окно 800x600 и рендерер; флаг SDL_WINDOW_RESIZABLE позволяет
+  // растягивать окно мышкой
   if (!SDL_CreateWindowAndRenderer("SDL3 Window", 800, 600,
                                    SDL_WINDOW_RESIZABLE, &window, &renderer)) {
     SDL_Log("Ошибка создания окна: %s", SDL_GetError());
@@ -27,19 +28,13 @@ int main(int argc, char *argv[]) {
   }
 
   // Создаём начальную локацию и случайно заполняем карту тайлами
-  CreateWorld();
-  // Загружаем текстуры всех тайлов (трава, бревно)
-  setTileTextures(renderer, getMap());
-  // Загружаем текстуру игрока отдельно
-  SDL_Texture *playerTex = LoadPNGToTexture("player.png", renderer);
-  // Проверяем, что все текстуры успешно загрузились с диска
-  if (!tiles[T_NULL].texture || !tiles[T_LOG].texture || !playerTex) {
-    SDL_Log("Ошибка загрузки текстуры: %s", SDL_GetError());
-  }
-
+  CreateWorld(true);
+  SetTextures(renderer);
+  SetPlayer(renderer);
   // Флаг работы главного игрового цикла
   bool running = true;
-  // Структура, куда SDL записывает каждое новое событие (клавиша, мышь, закрытие окна)
+  // Структура, куда SDL записывает каждое новое событие (клавиша, мышь,
+  // закрытие окна)
   SDL_Event event;
   // Время предыдущего кадра в миллисекундах (нужно для расчёта dt)
   Uint64 lastTime = SDL_GetTicks();
@@ -62,34 +57,29 @@ int main(int argc, char *argv[]) {
       if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE) {
         running = false;
       }
-      // Передаём событие в input.cpp: обновляет движение (WASD) и клик атаки (ЛКМ)
-      Update(event);
+      // Передаём событие в input.cpp: обновляет движение (WASD) и клик атаки
+      // (ЛКМ)
+      UpdateInput(event);
     }
 
     // Обновляем игрока (движение по dt и обработка удара по тайлу)
-    Update(dt);
+    UpdatePlayer(dt);
 
     // Заливаем экран тёмно-серым фоном перед отрисовкой нового кадра
     SDL_SetRenderDrawColor(renderer, 30, 30, 35, 255);
     SDL_RenderClear(renderer);
 
-    // Рисуем все тайлы текущей локации
+    // Рисуем все тайлы текущей локации и игрока
     DrawMainWorld(renderer);
-
-    // Формируем прямоугольник игрока на экране и рисуем его спрайт
-    SDL_FRect playerRect = {player.x, player.y, (float)TILE_SIZE,
-                            (float)TILE_SIZE};
-    SDL_RenderTexture(renderer, playerTex, nullptr, &playerRect);
+    Draw(renderer);
 
     // Показываем готовый кадр на экране
     SDL_RenderPresent(renderer);
   }
 
-  // Освобождаем память, занятую текстурами тайлов и игрока
-  for (int i = 0; i < getTilesSize(); i++) {
-    SDL_DestroyTexture(tiles[i].texture);
-  }
-  SDL_DestroyTexture(playerTex);
+  // Освобождаем память, занятую текстурами тайлов, фона и игрока
+  clearDataBase();
+  SDL_DestroyTexture(player.texture);
   // Корректно закрываем рендерер, окно и саму библиотеку SDL
   SDL_DestroyRenderer(renderer);
   SDL_DestroyWindow(window);

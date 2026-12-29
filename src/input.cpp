@@ -2,8 +2,9 @@
 #include "input.hpp"
 #include <SDL3/SDL.h>
 
-// Обновляет состояние ввода по пришедшему событию SDL и текущему состоянию клавиш
-void Update(SDL_Event &e) {
+// Обновляет состояние ввода по пришедшему событию SDL и текущему состоянию
+// клавиш
+void UpdateInput(SDL_Event &e) {
   // Сначала сбрасываем вектор движения, чтобы пересчитать его заново
   input.moveY = 0.f;
   input.moveX = 0.f;
@@ -26,7 +27,8 @@ void Update(SDL_Event &e) {
   if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && input.canAttack) {
     // Проверяем, что нажата именно левая кнопка мыши (ЛКМ)
     if (e.button.button == SDL_BUTTON_LEFT) {
-      // Запоминаем координаты клика (в пикселях окна) и ставим флаг для player.hpp
+      // Запоминаем координаты клика (в пикселях окна) и ставим флаг для
+      // player.hpp
       input.attackX = e.button.x;
       input.attackY = e.button.y;
       input.attacked = true;

@@ -3,3 +3,4 @@ game
 *.o
 *.d
 compile_flags.txt
+compile_commands.json
