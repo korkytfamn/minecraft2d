@@ -14,7 +14,7 @@ enum tileid { T_NULL, T_LOG };
 
 // Обработчик разрушения бревна: заменяет тайл в клетке (x, y) на T_NULL (траву)
 inline void breaklog(int x, int y, Map &mp) { mp.set(x, y, T_NULL); };
-std::vector<std::string> tilefiles = {"", "assets/textures/log.png"};
+std::vector<std::string> tilefiles = {"", "assets/textures/tree.png"};
 
 // Таблица (справочник) всех тайлов игры:
 // порядок полей: { hardness, solid, dropitem, texture, oninteract }

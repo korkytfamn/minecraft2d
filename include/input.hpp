@@ -13,6 +13,11 @@ struct Input {
   float attackY = -1.0f;
   // Разрешена ли атака вообще (можно отключать в меню, диалогах и т.д.)
   bool canAttack = true; // временно до первого релиза
+  bool OpenINV = false;
+  // Состояние клика внутри открытого инвентаря
+  bool invClicked = false;
+  float invClickX = -1.0f;
+  float invClickY = -1.0f;
 };
 // Глобальный объект ввода (inline позволяет подключать этот заголовок в разные
 // .cpp)

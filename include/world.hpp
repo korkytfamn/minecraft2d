@@ -58,14 +58,17 @@ inline void DrawMainWorld(SDL_Renderer *r) {
       // Пропускаем неизвестные ID, чтобы не выйти за границы массива tiles
       if (tiletype < 0 || tiletype >= getTilesSize())
         continue;
-      // Переводим индексы клетки в пиксели окна (j -> X, i -> Y) и задаём
-      // размер TILE_SIZE x TILE_SIZE
-      SDL_FRect dst = {(float)(j * TILE_SIZE), (float)(i * TILE_SIZE),
-                       (float)TILE_SIZE, (float)TILE_SIZE};
-      // Отрисовываем текстуру тайла в прямоугольник dst (nullptr — берём всю
-      // текстуру целиком)
-      if (tiles[tiletype].texture)
+      // Отрисовываем текстуру по реальному размеру с привязкой низа к клетке
+      // (32x32 остаётся в клетке, дерево 32x64 растёт вверх от корней)
+      if (tiles[tiletype].texture) {
+        float texW = (float)TILE_SIZE;
+        float texH = (float)TILE_SIZE;
+        SDL_GetTextureSize(tiles[tiletype].texture, &texW, &texH);
+        SDL_FRect dst = {
+            (float)(j * TILE_SIZE) + ((float)TILE_SIZE - texW) * 0.5f,
+            (float)((i + 1) * TILE_SIZE) - texH, texW, texH};
         SDL_RenderTexture(r, tiles[tiletype].texture, nullptr, &dst);
+      }
     }
   }
 }

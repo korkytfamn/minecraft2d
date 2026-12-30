@@ -29,8 +29,22 @@ int main(int argc, char *argv[]) {
 
   // Создаём начальную локацию и случайно заполняем карту тайлами
   CreateWorld(true);
+  // Освобождаем клетки под точкой спавна игрока, чтобы не застрять в дереве
+  if (!locations.empty()) {
+    Map &startWorld = getMap();
+    int minTx = (int)std::floor((player.x + 8.0f) / TILE_SIZE);
+    int maxTx = (int)std::floor((player.x + 23.999f) / TILE_SIZE);
+    int minTy = (int)std::floor((player.y + 20.0f) / TILE_SIZE);
+    int maxTy = (int)std::floor((player.y + 29.999f) / TILE_SIZE);
+    for (int ty = minTy; ty <= maxTy; ty++) {
+      for (int tx = minTx; tx <= maxTx; tx++) {
+        startWorld.set(tx, ty, T_NULL);
+      }
+    }
+  }
   SetTextures(renderer);
   SetPlayer(renderer);
+  SetInventoryUI(renderer);
   // Флаг работы главного игрового цикла
   bool running = true;
   // Структура, куда SDL записывает каждое новое событие (клавиша, мышь,
@@ -62,24 +76,28 @@ int main(int argc, char *argv[]) {
       UpdateInput(event);
     }
 
-    // Обновляем игрока (движение по dt и обработка удара по тайлу)
+    // Обновляем игрока (движение, коллизии, удары) и UI инвентаря
     UpdatePlayer(dt);
+    UpdateInventoryUI(renderer, dt);
 
     // Заливаем экран тёмно-серым фоном перед отрисовкой нового кадра
     SDL_SetRenderDrawColor(renderer, 30, 30, 35, 255);
     SDL_RenderClear(renderer);
 
-    // Рисуем все тайлы текущей локации и игрока
+    // Рисуем все тайлы текущей локации, игрока, прогресс удара и инвентарь
     DrawMainWorld(renderer);
     Draw(renderer);
+    DrawHitProgress(renderer);
+    DrawInventoryUI(renderer);
 
     // Показываем готовый кадр на экране
     SDL_RenderPresent(renderer);
   }
 
-  // Освобождаем память, занятую текстурами тайлов, фона и игрока
+  // Освобождаем память, занятую текстурами тайлов, фона, игрока и инвентаря
   clearDataBase();
-  SDL_DestroyTexture(player.texture);
+  ClearPlayer();
+  ClearInventoryUI();
   // Корректно закрываем рендерер, окно и саму библиотеку SDL
   SDL_DestroyRenderer(renderer);
   SDL_DestroyWindow(window);
